@@ -3,21 +3,16 @@ import { Router } from "express";
 import fs from "fs/promises";
 
 const router = Router(); 
+const PRODUCTS = "./data/products.json";
 
-
-    
- const PRODUCTS = "./data/products.json"; // Ruta relativa al archivo
-
-// Función auxiliar para leer el archivo JSON
+// leer el archivo JSON
 async function readProductsFile() {
     try {
-        // 1. Lee el contenido del archivo como texto (utf8)
         const data = await fs.readFile(PRODUCTS, 'utf8');
-        // 2. Convierte la cadena JSON en un objeto JavaScript
         return JSON.parse(data); 
     } catch (error) {
         console.error("Error al leer el archivo de productos:", error);
-        // Devuelve un array vacío si hay un error (ej. el archivo no existe)
+        // devuelve un array vacío si hay un error
         return []; 
     }
 }
@@ -25,16 +20,76 @@ async function readProductsFile() {
 //ENDPOINT: GET 
 router.get("/", async (req, res) => {
    
-    //llamamos la funcion
-    const products = await readProductsFile();
+    try {
+        const products = await readProductsFile();
+        res.status(200).json({
+            success: true,
+            data: products
+        })
+    } catch (error) {
+        console.log("error al leer archivo de productos", error);
 
-    //respuesta con el array de productos json
-    res.status(200).json({
-        success: true,
-        data:products
-    });
-
+        res.status(500).json({
+            success: false,
+            message: "Error al leer archivo de productos",
+        })
+    }
 });
 
-// DEBES usar 'export default'
+
+ 
+// escribir el array completo en el archivo
+async function writeProductsFile(productsArray) {
+    const dataString = JSON.stringify(productsArray, null, 2); //null = sin filtros // 2 espacio para diferenciar
+    await fs.writeFile(PRODUCTS, dataString, 'utf8');
+}
+
+
+// ENDPOINT: POST
+router.post("/", async (req, res) => {
+    try {
+        //lista existente
+        const products = await readProductsFile();
+        
+        // id auto
+        let newId;
+        if (products.length === 0) {
+            newId = 1;
+        } else {
+            const maxId = products.reduce((max, product) => Math.max(max, product.id), 0);
+            newId = maxId + 1;
+        }
+
+        //nuevo objeto 
+        const newProduct = {
+            id: newId,
+            title: req.body.title || 'Producto 1', 
+            description: req.body.description || '',
+            code: req.body.code || '',
+            price: req.body.price || 0,
+            
+            // valor por defecto si no se especifica
+            status: req.body.status !== undefined ? req.body.status : true, // Booleano por defecto: true
+            stock: req.body.stock || 0,
+            category: req.body.category || 'General',
+            thumbnails: req.body.thumbnails || [] // Array de Strings
+        };
+
+     // agregar el producto y guardar
+        products.push(newProduct);
+        await writeProductsFile(products);
+
+        res.status(201).json({
+            success: true,
+            message: "Producto creado.",
+            data: newProduct
+        });
+console.log(`Producto creado y guardado`);
+    } catch (error) {
+        console.error("error al crear el producto:", error);
+        res.status(500).json({ success: false, message: "error alcrear el producto." });
+    }
+});
+
+
 export default router;

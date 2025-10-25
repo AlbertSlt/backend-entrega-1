@@ -1,5 +1,4 @@
 import express from "express" 
-import fs from "fs/promises"
 
 import products from "./routes/products.js"; 
 import carts from "./routes/carts.js";
