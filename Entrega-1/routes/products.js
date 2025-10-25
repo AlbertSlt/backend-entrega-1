@@ -1,4 +1,3 @@
-// routes/products.js
 import { Router } from "express";
 import fs from "fs/promises";
 
@@ -66,9 +65,7 @@ router.post("/", async (req, res) => {
             title: req.body.title || 'Producto 1', 
             description: req.body.description || '',
             code: req.body.code || '',
-            price: req.body.price || 0,
-            
-            // valor por defecto si no se especifica
+            price: req.body.price || 0, // valor por defecto si no se especifica
             status: req.body.status !== undefined ? req.body.status : true, // Booleano por defecto: true
             stock: req.body.stock || 0,
             category: req.body.category || 'General',
